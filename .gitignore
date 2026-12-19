@@ -3,4 +3,10 @@
 /webroot/dist
 /tmp
 .phpunit.result.cache
+.phpunit.cache
+clover.xml
 php_errors.log
+composer.phar
+.DS_Store
+/.idea
+/.vscode
