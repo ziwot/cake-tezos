@@ -10,10 +10,10 @@
     }
   ],
   "require": {
-    "php": ">=8.2",
+    "php": ">=8.3",
     "cakephp/cakephp": "^5.0.1",
     "cakephp/authentication": "^4",
-    "ziwot/pezos": "^0.2.2",
+    "ziwot/pezos": "^3.0",
     "ziwot/tzkt-php-client": "^0.3.1"
   },
   "require-dev": {
@@ -50,9 +50,11 @@
   },
   "config": {
     "allow-plugins": {
-      "php-http/discovery": true,
       "phpstan/extension-installer": true,
       "dealerdirect/phpcodesniffer-composer-installer": true
+    },
+    "platform": {
+      "php": "8.3.0"
     }
   }
 }
