@@ -39,6 +39,6 @@ Run one test: `vendor/bin/phpunit tests/TestCase/Identifier/TezosBaseIdentifierT
 
 ## CI / release
 
-- `tests.yml`: push to `dev/main` only. Runs `composer check` (PHP 8.2 + gmp) and a separate JS job (Node 24) that only runs `npm ci`, not Biome.
+- `tests.yml`: push to `dev/main` only. Runs `composer check` (PHP 8.3 + gmp) and a separate JS job (Node 24) that only runs `npm ci`, not Biome.
 - `build.yml`: triggers on pushes to `dev/main`, `dev/develop`, `dev/feature/**`, `dev/hotfix/**` (path-filtered to `src/`, `assets/`, manifests, workflow) plus `workflow_dispatch`. Uses `inpsyde/reusable-workflows` with Node 22; `PRE_SCRIPT` strips `composer.json`'s `version` so Packagist uses tags. Compiled assets land on the corresponding non-`dev/` branch.
 - `release.yml`: on `v*` tag push, runs `gh release create --generate-notes`. Tags must be created on the `main` build branch. `.github` is intentionally in the build output (not `.distignore`) so tag-push workflows resolve from the tag tree.

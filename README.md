@@ -10,7 +10,7 @@
 Tezos plugin for CakePHP: SIWT wallet authentication, network switching, and balance
 display.
 
-**Requirements:** PHP 8.2+ with the `gmp` extension and CakePHP 5+.
+**Requirements:** PHP 8.3+ with the `gmp` extension and CakePHP 5+.
 
 ## Installation
 
