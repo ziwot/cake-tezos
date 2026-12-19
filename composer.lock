@@ -2939,16 +2939,16 @@
         },
         {
             "name": "ziwot/pezos",
-            "version": "v3.0.0",
+            "version": "v3.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ziwot/pezos.git",
-                "reference": "15b7fa499cee5db93f021b0f179fb84b9641a104"
+                "reference": "16497dbfc36668b294b215e877064d2ca4ad3026"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ziwot/pezos/zipball/15b7fa499cee5db93f021b0f179fb84b9641a104",
-                "reference": "15b7fa499cee5db93f021b0f179fb84b9641a104",
+                "url": "https://api.github.com/repos/ziwot/pezos/zipball/16497dbfc36668b294b215e877064d2ca4ad3026",
+                "reference": "16497dbfc36668b294b215e877064d2ca4ad3026",
                 "shasum": ""
             },
             "require": {
@@ -2962,13 +2962,11 @@
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.0",
                 "jane-php/open-api-3": "^8.2",
+                "phpstan/phpstan": "^2.4",
                 "phpunit/phpunit": "^12"
             },
             "type": "library",
             "autoload": {
-                "files": [
-                    "src/_bootstrap.php"
-                ],
                 "psr-4": {
                     "Pezos\\": "src/",
                     "Pezos\\Generated\\Dal\\": "generated/dal-node",
@@ -2982,15 +2980,15 @@
             "license": [
                 "MIT"
             ],
-            "description": "Tezos library",
+            "description": "Tezos library: keys, signatures, addresses and generated RPC clients",
             "keywords": [
                 "tezos"
             ],
             "support": {
                 "issues": "https://github.com/ziwot/pezos/issues",
-                "source": "https://github.com/ziwot/pezos/tree/v3.0.0"
+                "source": "https://github.com/ziwot/pezos/tree/v3.0.1"
             },
-            "time": "2026-12-19T11:57:58+00:00"
+            "time": "2026-12-19T15:13:41+00:00"
         },
         {
             "name": "ziwot/tzkt-php-client",
