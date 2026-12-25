@@ -3,6 +3,11 @@
 $routes->plugin(
     'CakeTezos',
     function ($routes): void {
+        $routes->get(
+            '/challenge',
+            ['controller' => 'Challenge', 'action' => 'index'],
+        );
+
         // SIWT expects a 'signin' endpoint
         $routes->post(
             '/signin',

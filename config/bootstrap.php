@@ -33,11 +33,21 @@ $defaults = [
     ],
     'siwt' => [
         'statement' => 'I accept the Terms of Service',
+        'challenge' => [
+            'ttl' => 300,
+            'cache' => 'default',
+        ],
     ],
+    'tokenGates' => [],
     'cache' => [
         'balance' => [
             'enabled' => true,
             'duration' => '+5 minutes',
+            'config' => 'default',
+        ],
+        'ownership' => [
+            'enabled' => true,
+            'duration' => '+1 minute',
             'config' => 'default',
         ],
     ],

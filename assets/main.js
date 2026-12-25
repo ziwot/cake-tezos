@@ -6,14 +6,33 @@ import { getBeaconWallet } from "./wallet";
 
 export { callContract, getWallet, requestOperation } from "./wallet";
 
+/**
+ * Fetches a single-use challenge from the CakeTezos plugin.
+ */
+export const getChallenge = async (dappUrl, action = "login") => {
+    const url = new URL(`${dappUrl}/challenge`, window.location.origin);
+    url.searchParams.set("action", action);
+
+    const response = await fetch(url, {
+        headers: {
+            Accept: "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+        },
+    });
+
+    if (!response.ok) {
+        throw new Error("Unable to fetch challenge.");
+    }
+
+    return response.json();
+};
+
 export const connect = async (
     network,
     dappUrl,
     csrfToken,
     chainId,
     statement,
-    nonce,
-    issuedAt,
     redirectUrl = "/",
 ) => {
     const domain = new URL(dappUrl).hostname;
@@ -23,6 +42,9 @@ export const connect = async (
         // request wallet permissions with Beacon dAppClient
         const permissions = await dAppClient.requestPermissions({});
 
+        // fetch a server-issued single-use challenge
+        const challenge = await getChallenge(dappUrl, "login");
+
         // create the message to be signed
         const messagePayload = createMessagePayload({
             domain,
@@ -31,8 +53,9 @@ export const connect = async (
             version: "1",
             chainId,
             statement,
-            nonce,
-            issuedAt,
+            nonce: challenge.nonce,
+            issuedAt: challenge.issuedAt,
+            expirationTime: challenge.expirationTime,
         });
 
         // request the signature
@@ -45,6 +68,7 @@ export const connect = async (
             pkh: permissions.address,
             message: messagePayload.payload,
             signature: signedPayload.signature,
+            nonce: challenge.nonce,
             _csrfToken: csrfToken,
         });
 

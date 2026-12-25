@@ -78,6 +78,157 @@ $service->loadAuthenticator('CakeTezos.SignedMessage', [
 ]);
 ```
 
+`TezosBaseIdentifier` verifies that the submitted `pkh` is derived from the submitted
+public key before accepting the signature.
+
+SIWT login uses a server-issued, single-use challenge:
+
+- `GET /cake-tezos/challenge?action=login` creates a nonce with an issue time and
+  expiration time, bound to the current network and request host.
+- The `connect` element signs a SIWT message containing those challenge fields and posts
+  the nonce to `/cake-tezos/signin`.
+- `SignedMessageAuthenticator` consumes the challenge and verifies that the signed
+  message contains the matching domain, nonce, issue time, and expiration time.
+
+Challenge defaults live under `CakeTezos.siwt.challenge`:
+
+```php
+'siwt' => [
+    'statement' => 'I accept the Terms of Service',
+    'challenge' => [
+        'ttl' => 300,
+        'cache' => 'default',
+    ],
+],
+```
+
+The challenge endpoint is unauthenticated and returns JSON:
+
+```json
+{
+  "nonce": "...",
+  "issuedAt": "...",
+  "expirationTime": "...",
+  "action": "login",
+  "domain": "example.com",
+  "chainId": "NetXdQprcVkpaWU"
+}
+```
+
+The challenge cache must use a shared/persistent cache in multi-server deployments.
+
+## NFT / token authorization
+
+`TokenOwnership` checks FA2 token balances through the TzKT API:
+
+```php
+use CakeTezos\Domain\Network;
+use CakeTezos\Service\TokenOwnership;
+
+$ownership = new TokenOwnership();
+
+// Any token from a collection
+$ownsCollection = $ownership->owns(
+    Network::Mainnet,
+    'tz1...',
+    'KT1...',
+);
+
+// A specific token id
+$ownsToken = $ownership->owns(
+    Network::Mainnet,
+    'tz1...',
+    'KT1...',
+    42,
+);
+
+// Any of several token ids, requiring at least minBalance in total
+$ownsAny = $ownership->ownsAny(
+    Network::Mainnet,
+    'tz1...',
+    'KT1...',
+    [42, 43],
+);
+```
+
+Balances are cached using `CakeTezos.cache.ownership`:
+
+```php
+'cache' => [
+    'ownership' => [
+        'enabled' => true,
+        'duration' => '+1 minute',
+        'config' => 'default',
+    ],
+],
+```
+
+Define named gates under `CakeTezos.tokenGates`:
+
+```php
+'tokenGates' => [
+    'holders' => [
+        'network' => 'mainnet',
+        'contract' => 'KT1...',
+        'tokenIds' => [42], // omit, use null, or use [] to allow any token in the contract
+        'minBalance' => 1,
+    ],
+],
+```
+
+Then evaluate a gate from a service:
+
+```php
+$canAccess = $ownership->canAccess('holders', 'tz1...');
+```
+
+Or from a controller using the component:
+
+```php
+$this->loadComponent('CakeTezos.TokenGate');
+
+public function membersOnly(): void
+{
+    $this->TokenGate->assertAccess('holders'); // throws ForbiddenException
+    // or: if (!$this->TokenGate->canAccess('holders')) { ... }
+}
+```
+
+The component reads the Tezos address from the current authentication identity
+(`address` by default, configurable with `identityAddressField`) and the network from
+the `CakeTezos.Network` session key. `canAccess()` takes an optional explicit address,
+and `canAccess()` on `TokenOwnership` takes an optional explicit `Network`.
+
+For sensitive actions, combine a server-issued challenge with a live ownership check
+instead of relying only on the login session:
+
+```php
+use CakeTezos\Service\ChallengeService;
+
+$challenges = new ChallengeService();
+$challenge = $challenges->create([
+    'action' => 'claim',
+    'resourceId' => (string)$itemId,
+]);
+
+// After verifying the wallet signature and Tezos address, consume the challenge:
+$consumed = $challenges->consume($nonce, [
+    'action' => 'claim',
+    'resourceId' => (string)$itemId,
+]);
+if ($consumed === null || !$ownership->canAccess('holders', $address, $network)) {
+    throw new ForbiddenException();
+}
+```
+
+Notes:
+
+- The signature proves address control; the TzKT query proves NFT ownership.
+- TzKT is eventually consistent. Short caches are recommended, and sensitive actions
+  should perform a fresh check.
+- The free TzKT API requires attribution on your website, such as
+  "Powered by TzKT API" with a link to <https://tzkt.io>.
+
 ## Network Component
 
 Load the component in `src/Controller/AppController`:

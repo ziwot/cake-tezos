@@ -9,7 +9,10 @@ use CakeTezos\Identifier\TezosBaseIdentifier;
 
 class TezosBaseIdentifierTest extends TestCase
 {
-    public function testIdentify()
+    /**
+     * @return void
+     */
+    public function testIdentify(): void
     {
         $identifier = new TezosBaseIdentifier();
 
@@ -27,11 +30,43 @@ class TezosBaseIdentifierTest extends TestCase
     }
 
     /**
-     * testIdentifyMissingData
-     *
      * @return void
      */
-    public function testIdentifyMissingData()
+    public function testIdentifyRejectsMismatchedAddress(): void
+    {
+        $identifier = new TezosBaseIdentifier();
+
+        $credentials = [
+            'pk' => 'edpkvYdirUXWtuwdcxPnXkbX4gXeL7LNtji4Qionp71d3Nw6Hmqezz',
+            'pkh' => 'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
+            'message' => '05010000000548656c6c6f',
+            'signature' => 'edsigtxHb4HCsgf3zLLcTx4Rj23Y3CSJf8jaRXwoVHZJgSsMhzFoxKtinx2TT5FgYKprLVQ9nq8o93MCpmxaTuRB7igT9b6nZyf',
+        ];
+
+        $this->assertNull($identifier->identify($credentials));
+    }
+
+    /**
+     * @return void
+     */
+    public function testIdentifyRejectsInvalidPublicKey(): void
+    {
+        $identifier = new TezosBaseIdentifier();
+
+        $credentials = [
+            'pk' => 'not-a-key',
+            'pkh' => 'tz1UxbPFjP22Hmc4tz2cxEXUx3cz17W4L7ow',
+            'message' => '05010000000548656c6c6f',
+            'signature' => 'edsigtxHb4HCsgf3zLLcTx4Rj23Y3CSJf8jaRXwoVHZJgSsMhzFoxKtinx2TT5FgYKprLVQ9nq8o93MCpmxaTuRB7igT9b6nZyf',
+        ];
+
+        $this->assertNull($identifier->identify($credentials));
+    }
+
+    /**
+     * @return void
+     */
+    public function testIdentifyMissingData(): void
     {
         $identifier = new TezosBaseIdentifier();
 

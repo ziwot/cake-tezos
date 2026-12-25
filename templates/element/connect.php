@@ -6,7 +6,6 @@
  */
 
 use Cake\Core\Configure;
-use Cake\I18n\Time;
 use Cake\Routing\Router;
 use CakeTezos\Domain\Network;
 
@@ -83,8 +82,6 @@ $redirectUrl = $redirectUrl ?? Configure::read('CakeTezos.redirect.afterLogin');
             "<?= $this->request->getAttribute('csrfToken') ?>",
             "<?= $network->networkId() ?>",
             "<?= $statement ?>",
-            "<?= random_int(1, 100000000) ?>",
-            "<?= Time::now()->format(DateTimeImmutable::ATOM) ?>",
             "<?= $redirectUrl ?>",
         )
     );
