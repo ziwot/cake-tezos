@@ -70,7 +70,13 @@ class TokenOwnership
         }
 
         $total = 0;
+        $seen = [];
         foreach ($tokenIds as $tokenId) {
+            $key = (string)$tokenId;
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
             $total += $this->balance($network, $address, $contract, $tokenId);
             if ($total >= $minBalance) {
                 return true;
@@ -106,8 +112,8 @@ class TokenOwnership
         $cacheName = (string)($cacheConfig['config'] ?? 'default');
         $cacheKey = 'ownership_' . sha1(implode('|', [
             $network->tzktUrl(),
-            strtolower($address),
-            strtolower($contract),
+            $address,
+            $contract,
             $tokenId === null ? '*' : (string)$tokenId,
         ]));
 
@@ -172,7 +178,7 @@ class TokenOwnership
         }
 
         $contract = $config['contract'] ?? null;
-        if (!is_string($contract) || !str_starts_with($contract, 'KT1')) {
+        if (!is_string($contract) || preg_match('/^KT1[1-9A-HJ-NP-Za-km-z]{33}$/', $contract) !== 1) {
             throw new InvalidArgumentException(
                 sprintf('Token gate `%s` requires a valid contract address.', $gate),
             );
@@ -211,13 +217,13 @@ class TokenOwnership
      * @param string|int|null $tokenId Token id, or null for any token in the contract.
      * @return int
      */
-    protected function fetchBalance(
+    public function fetchBalance(
         Network $network,
         string $address,
         string $contract,
         string|int|null $tokenId,
     ): int {
-        $query = [
+        $baseQuery = [
             'account' => $address,
             'token.contract' => $contract,
             'balance.gt' => 0,
@@ -225,35 +231,46 @@ class TokenOwnership
             'limit' => 1000,
         ];
         if ($tokenId !== null) {
-            $query['token.tokenId'] = (string)$tokenId;
-        }
-
-        $queryString = [];
-        foreach ($query as $name => $value) {
-            $queryString[] = rawurlencode($name) . '=' . rawurlencode((string)$value);
-        }
-
-        $url = rtrim($network->tzktUrl(), '/') . '/v1/tokens/balances?' . implode('&', $queryString);
-        $response = $this->http->get($url);
-        if (!$response->isOk()) {
-            throw new RuntimeException(
-                sprintf('TzKT API request failed with HTTP status %d.', $response->getStatusCode()),
-            );
-        }
-
-        $data = $response->getJson();
-        if (!is_array($data)) {
-            throw new RuntimeException('TzKT API returned an invalid JSON response.');
+            $baseQuery['token.tokenId'] = (string)$tokenId;
         }
 
         $total = 0;
-        foreach ($data as $row) {
-            $balance = is_array($row) ? ($row['balance'] ?? null) : $row;
-            if (is_int($balance)) {
-                $total += $balance;
-            } elseif (is_string($balance) && ctype_digit($balance)) {
-                $total += (int)$balance;
+        $offset = 0;
+        $maxPages = 10;
+        for ($page = 0; $page < $maxPages; $page++) {
+            $query = $baseQuery + ['offset' => $offset];
+            $queryString = [];
+            foreach ($query as $name => $value) {
+                $queryString[] = rawurlencode($name) . '=' . rawurlencode((string)$value);
             }
+
+            $url = rtrim($network->tzktUrl(), '/') . '/v1/tokens/balances?' . implode('&', $queryString);
+            $response = $this->http->get($url);
+            if (!$response->isOk()) {
+                throw new RuntimeException(
+                    sprintf('TzKT API request failed with HTTP status %d.', $response->getStatusCode()),
+                );
+            }
+
+            $data = $response->getJson();
+            if (!is_array($data)) {
+                throw new RuntimeException('TzKT API returned an invalid JSON response.');
+            }
+
+            foreach ($data as $row) {
+                $balance = is_array($row) ? ($row['balance'] ?? null) : $row;
+                if (is_int($balance)) {
+                    $total += $balance;
+                } elseif (is_string($balance) && ctype_digit($balance)) {
+                    $total += (int)$balance;
+                }
+            }
+
+            $rows = count($data);
+            if ($rows < 1000) {
+                break;
+            }
+            $offset += $rows;
         }
 
         return $total;

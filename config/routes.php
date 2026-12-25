@@ -13,7 +13,7 @@ $routes->plugin(
             '/signin',
             ['controller' => 'Wallet', 'action' => 'login'],
         );
-        $routes->get(
+        $routes->post(
             '/logout',
             ['controller' => 'Wallet', 'action' => 'logout'],
         );

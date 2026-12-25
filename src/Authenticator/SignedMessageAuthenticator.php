@@ -50,6 +50,12 @@ class SignedMessageAuthenticator extends AbstractAuthenticator
             'action' => 'login',
             'network' => null,
         ],
+        'maxLength' => [
+            TezosBaseIdentifier::CREDENTIAL_PK => 128,
+            TezosBaseIdentifier::CREDENTIAL_PKH => 64,
+            TezosBaseIdentifier::CREDENTIAL_MESSAGE => 16384,
+            TezosBaseIdentifier::CREDENTIAL_SIGNATURE => 256,
+        ],
     ];
 
     /**
@@ -90,6 +96,11 @@ class SignedMessageAuthenticator extends AbstractAuthenticator
 
             $value = $body[$field];
             if (!is_string($value) || !strlen($value)) {
+                return null;
+            }
+
+            $maxLength = $this->_config['maxLength'][$key] ?? null;
+            if (is_int($maxLength) && strlen($value) > $maxLength) {
                 return null;
             }
 
@@ -185,7 +196,7 @@ class SignedMessageAuthenticator extends AbstractAuthenticator
         $body = $request->getParsedBody();
         $field = (string)$this->getConfig('challenge.field', 'nonce');
         $nonce = is_array($body) ? ($body[$field] ?? null) : null;
-        if (!is_string($nonce) || $nonce === '') {
+        if (!is_string($nonce) || $nonce === '' || strlen($nonce) > 128) {
             return 'Challenge nonce is missing';
         }
 
@@ -210,16 +221,36 @@ class SignedMessageAuthenticator extends AbstractAuthenticator
         }
 
         $domain = $request->getUri()->getHost();
-        $challenge = $this->_challengeService()->consume($nonce, [
+        $configuredDomain = Configure::read('CakeTezos.siwt.domain');
+        if (is_string($configuredDomain) && $configuredDomain !== '') {
+            $domain = strtolower($configuredDomain);
+        } else {
+            $domain = strtolower($domain);
+        }
+        $statement = Configure::read('CakeTezos.siwt.statement');
+        $statement = is_string($statement) ? $statement : '';
+        $expectedContext = [
             'action' => $action,
             'domain' => $domain,
             'network' => $network,
-        ]);
+            'statement' => $statement,
+        ];
+        if ($request instanceof ServerRequest) {
+            $session = $request->getSession();
+            // Ensure the session is started so both challenge steps see the same id.
+            $session->read('CakeTezos.Network');
+            $expectedContext['session'] = hash('sha256', (string)$session->id());
+        }
+
+        $challenge = $this->_challengeService()->consume($nonce, $expectedContext);
         if ($challenge === null) {
             return 'Challenge is invalid or expired';
         }
 
         $message = $data[TezosBaseIdentifier::CREDENTIAL_MESSAGE] ?? '';
+        if (strlen($message) % 2 !== 0 || !ctype_xdigit($message)) {
+            return 'Signed message is invalid';
+        }
         try {
             $decoded = hex2bin($message);
         } catch (ValueError) {
@@ -229,8 +260,36 @@ class SignedMessageAuthenticator extends AbstractAuthenticator
             return 'Signed message is invalid';
         }
 
-        if (!str_contains($decoded, $domain . ' wants you to sign in with your Tezos account:')) {
+        if (!$this->_messageHasExactLine($decoded, $domain . ' wants you to sign in with your Tezos account:')) {
             return 'Signed message domain mismatch';
+        }
+
+        if ($statement !== '' && !$this->_messageHasExactLine($decoded, $statement)) {
+            return 'Signed message statement mismatch';
+        }
+
+        $pkh = $data[TezosBaseIdentifier::CREDENTIAL_PKH] ?? '';
+        if (!$this->_messageHasExactLine($decoded, $pkh)) {
+            return 'Signed message account mismatch';
+        }
+
+        $uris = $this->_messageLineValues($decoded, 'Uri');
+        if (count($uris) !== 1) {
+            return 'Signed message URI is invalid';
+        }
+        $uriHost = parse_url($uris[0], PHP_URL_HOST);
+        if (!is_string($uriHost) || strcasecmp($uriHost, $domain) !== 0) {
+            return 'Signed message URI is invalid';
+        }
+
+        $versions = $this->_messageLineValues($decoded, 'Version');
+        if ($versions !== ['1']) {
+            return 'Signed message version is invalid';
+        }
+
+        $networkEnum = Network::tryFrom($network);
+        if ($networkEnum !== null && !$this->_messageHasLine($decoded, 'Chain ID', $networkEnum->networkId())) {
+            return 'Signed message network mismatch';
         }
 
         if (
@@ -252,7 +311,32 @@ class SignedMessageAuthenticator extends AbstractAuthenticator
      */
     protected function _messageHasLine(string $message, string $label, string $value): bool
     {
-        $pattern = '/(?:^|\n)' . preg_quote($label, '/') . ': ' . preg_quote($value, '/') . '(?:\r?\n|$)/';
+        return $this->_messageLineValues($message, $label) === [$value];
+    }
+
+    /**
+     * @param string $message Decoded SIWT message.
+     * @param string $label Field label.
+     * @return list<string>
+     */
+    protected function _messageLineValues(string $message, string $label): array
+    {
+        $pattern = '/(?:^|\n)' . preg_quote($label, '/') . ': ([^\r\n]*)(?=\r?\n|$)/';
+        if (preg_match_all($pattern, $message, $matches) === false) {
+            return [];
+        }
+
+        return array_values($matches[1]);
+    }
+
+    /**
+     * @param string $message Decoded SIWT message.
+     * @param string $line Exact line.
+     * @return bool
+     */
+    protected function _messageHasExactLine(string $message, string $line): bool
+    {
+        $pattern = '/(?:^|\n)' . preg_quote($line, '/') . '(?=\r?\n|$)/';
 
         return preg_match($pattern, $message) === 1;
     }

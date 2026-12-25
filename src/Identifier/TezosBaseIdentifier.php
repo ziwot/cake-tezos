@@ -8,6 +8,7 @@ use ArrayObject;
 use Authentication\Identifier\AbstractIdentifier;
 use InvalidArgumentException;
 use Pezos\Keys\PubKey;
+use Throwable;
 
 /**
  * An identifier that returns the address, given a message and its signature
@@ -91,10 +92,11 @@ class TezosBaseIdentifier extends AbstractIdentifier
             return null;
         }
 
-        if (
-            !$pubKey->verifySignature($signature, $message)
-            && !$pubKey->verifySignature($signature, bin2hex($message))
-        ) {
+        try {
+            if (!$pubKey->verifySignature($signature, $message)) {
+                return null;
+            }
+        } catch (Throwable) {
             return null;
         }
 

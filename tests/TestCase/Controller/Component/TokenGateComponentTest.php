@@ -6,9 +6,11 @@ namespace CakeTezos\Test\TestCase\Controller\Component;
 use Authentication\Identity;
 use Cake\Controller\ComponentRegistry;
 use Cake\Controller\Controller;
+use Cake\Core\Configure;
 use Cake\Http\ServerRequest;
 use Cake\TestSuite\TestCase;
 use CakeTezos\Controller\Component\TokenGateComponent;
+use CakeTezos\Domain\Network;
 use CakeTezos\Test\Service\TokenOwnershipTestStub;
 
 class TokenGateComponentTest extends TestCase
@@ -16,20 +18,35 @@ class TokenGateComponentTest extends TestCase
     /**
      * @return void
      */
-    public function testCanAccessReadsIdentityAndSessionNetwork(): void
+    protected function tearDown(): void
     {
+        Configure::delete('CakeTezos.tokenGates');
+
+        parent::tearDown();
+    }
+
+    /**
+     * @return void
+     */
+    public function testCanAccessUsesConfiguredGateNetwork(): void
+    {
+        Configure::write('CakeTezos.tokenGates', [
+            'holders' => ['network' => 'mainnet'],
+        ]);
         $request = new ServerRequest(['url' => '/']);
         $request = $request->withAttribute(
             'identity',
             new Identity(['address' => 'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb']),
         );
-        $request->getSession()->write('CakeTezos.Network', 'mainnet');
+        $request->getSession()->write('CakeTezos.Network', 'shadownet');
 
         $controller = new Controller($request);
         $component = new TokenGateComponent(new ComponentRegistry($controller));
-        $component->setOwnership(new TokenOwnershipTestStub(true));
+        $stub = new TokenOwnershipTestStub(true);
+        $component->setOwnership($stub);
 
         $this->assertTrue($component->canAccess('holders'));
+        $this->assertSame(Network::Mainnet, $stub->lastNetwork);
     }
 
     /**

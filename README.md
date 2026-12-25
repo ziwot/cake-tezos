@@ -84,20 +84,27 @@ public key before accepting the signature.
 SIWT login uses a server-issued, single-use challenge:
 
 - `GET /cake-tezos/challenge?action=login` creates a nonce with an issue time and
-  expiration time, bound to the current network and request host.
+  expiration time, bound to the current session, network, statement, and canonical
+  request domain.
 - The `connect` element signs a SIWT message containing those challenge fields and posts
   the nonce to `/cake-tezos/signin`.
-- `SignedMessageAuthenticator` consumes the challenge and verifies that the signed
-  message contains the matching domain, nonce, issue time, and expiration time.
+- `SignedMessageAuthenticator` consumes the challenge, enforces its server-side expiry,
+  and verifies the signed SIWT message (domain, statement, account address, URI host,
+  version, chain ID, nonce, issue time, and expiration time).
 
 Challenge defaults live under `CakeTezos.siwt.challenge`:
 
 ```php
 'siwt' => [
     'statement' => 'I accept the Terms of Service',
+    'domain' => null, // defaults to the request host; set to a canonical host in production
     'challenge' => [
         'ttl' => 300,
         'cache' => 'default',
+        'rateLimit' => [
+            'max' => 30,
+            'window' => 60,
+        ],
     ],
 ],
 ```
@@ -116,6 +123,13 @@ The challenge endpoint is unauthenticated and returns JSON:
 ```
 
 The challenge cache must use a shared/persistent cache in multi-server deployments.
+
+> **Security:** enable CakePHP's `CsrfProtectionMiddleware` for the plugin's POST routes
+> (`/signin`, `/network`, `/refresh-balance`, `/logout`), configure trusted hosts /
+> a canonical `App.fullBaseUrl` or `CakeTezos.siwt.domain`, and configure secure session
+> cookies (`Secure`, `HttpOnly`, `SameSite`). Successful login renews the session id.
+> The challenge rate limit is stored in the challenge cache; use a shared cache with
+> atomic `add`/`increment` support (e.g. Redis) for multi-server deployments.
 
 ## NFT / token authorization
 
@@ -195,9 +209,10 @@ public function membersOnly(): void
 ```
 
 The component reads the Tezos address from the current authentication identity
-(`address` by default, configurable with `identityAddressField`) and the network from
-the `CakeTezos.Network` session key. `canAccess()` takes an optional explicit address,
-and `canAccess()` on `TokenOwnership` takes an optional explicit `Network`.
+(`address` by default, configurable with `identityAddressField`). The gate must define
+its `network` under `CakeTezos.tokenGates`; the component intentionally does not use the
+session-selected network for authorization. `canAccess()` takes an optional explicit
+address, and `canAccess()` on `TokenOwnership` takes an optional explicit `Network`.
 
 To protect the whole application, add `TokenGateMiddleware` after the authentication
 middleware:
@@ -275,6 +290,9 @@ $this->loadComponent('CakeTezos.Network', [
 
 The selected network is stored in the `CakeTezos.Network` session key. The component
 defaults to `local`; its `network` option takes precedence over `CakeTezos.defaultNetwork`.
+`POST /cake-tezos/network` validates that the submitted value is a known network before
+writing it to the session. Logout is a POST route (`POST /cake-tezos/logout`) so it can be
+CSRF-protected.
 
 ## Helper
 
@@ -310,6 +328,9 @@ Override the statement and redirect URL:
     'redirectUrl' => '/dashboard',
 ]) ?>
 ```
+
+> The element `statement` override must match `CakeTezos.siwt.statement`; the server
+> validates the signed statement against the configured value.
 
 ### get_metadata
 

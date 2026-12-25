@@ -55,9 +55,8 @@ class TokenGateComponent extends Component
 
         $configuredNetwork = Configure::read('CakeTezos.tokenGates.' . $gate . '.network');
         $network = null;
-        if (!is_string($configuredNetwork) || $configuredNetwork === '') {
-            $networkName = $this->getController()->getRequest()->getSession()->read('CakeTezos.Network');
-            $network = is_string($networkName) ? Network::tryFrom($networkName) : null;
+        if (is_string($configuredNetwork) && $configuredNetwork !== '') {
+            $network = Network::tryFrom($configuredNetwork);
         }
 
         return $this->ownership()->canAccess($gate, $address, $network);

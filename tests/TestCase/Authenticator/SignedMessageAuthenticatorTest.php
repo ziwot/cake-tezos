@@ -62,7 +62,8 @@ class SignedMessageAuthenticatorTest extends TestCase
         $pubKey = $key->getPublicKey();
         $domain = 'example.test';
         $content = "Tezos Signed Message: \n"
-            . "{$domain} wants you to sign in with your Tezos account:\n\n"
+            . "{$domain} wants you to sign in with your Tezos account:\n"
+            . "{$key->getAddress()}\n\n"
             . "I accept the Terms of Service\n\n"
             . "Uri: https://{$domain}/cake-tezos\n"
             . "Version: 1\n"
@@ -98,12 +99,25 @@ class SignedMessageAuthenticatorTest extends TestCase
     }
 
     /**
+     * @param array<string, mixed> $context Context.
+     * @return array{nonce: string, issuedAt: string, expirationTime: string, context: array<string, mixed>}
+     */
+    private function createChallenge(array $context): array
+    {
+        $request = new ServerRequest();
+        $request->getSession()->write('CakeTezos.Network', 'mainnet');
+        $context['session'] = hash('sha256', (string)$request->getSession()->id());
+        $context['statement'] ??= 'I accept the Terms of Service';
+
+        return (new ChallengeService())->create($context);
+    }
+
+    /**
      * @return void
      */
     public function testAuthenticateWithValidChallengeAndRejectReplay(): void
     {
-        $service = new ChallengeService();
-        $challenge = $service->create([
+        $challenge = $this->createChallenge([
             'action' => 'login',
             'network' => 'mainnet',
             'domain' => 'example.test',
@@ -128,8 +142,7 @@ class SignedMessageAuthenticatorTest extends TestCase
      */
     public function testAuthenticateRejectsMissingChallengeNonce(): void
     {
-        $service = new ChallengeService();
-        $challenge = $service->create([
+        $challenge = $this->createChallenge([
             'action' => 'login',
             'network' => 'mainnet',
             'domain' => 'example.test',
@@ -154,8 +167,7 @@ class SignedMessageAuthenticatorTest extends TestCase
     public function testAuthenticateRejectsMessageThatDoesNotMatchChallenge(): void
     {
         Cache::clear('test_cake_tezos');
-        $service = new ChallengeService();
-        $challenge = $service->create([
+        $challenge = $this->createChallenge([
             'action' => 'login',
             'network' => 'mainnet',
             'domain' => 'example.test',

@@ -33,9 +33,14 @@ $defaults = [
     ],
     'siwt' => [
         'statement' => 'I accept the Terms of Service',
+        'domain' => null,
         'challenge' => [
             'ttl' => 300,
             'cache' => 'default',
+            'rateLimit' => [
+                'max' => 30,
+                'window' => 60,
+            ],
         ],
     ],
     'tokenGates' => [],

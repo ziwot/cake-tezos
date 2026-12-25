@@ -17,6 +17,11 @@ class TokenOwnershipTestStub extends TokenOwnership
     }
 
     /**
+     * @var \CakeTezos\Domain\Network|null
+     */
+    public ?Network $lastNetwork = null;
+
+    /**
      * @param string $gate Gate name.
      * @param string $address Address.
      * @param \CakeTezos\Domain\Network|null $network Network.
@@ -24,6 +29,8 @@ class TokenOwnershipTestStub extends TokenOwnership
      */
     public function canAccess(string $gate, string $address, ?Network $network = null): bool
     {
+        $this->lastNetwork = $network;
+
         return $this->allowed;
     }
 }

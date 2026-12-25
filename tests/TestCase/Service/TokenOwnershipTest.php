@@ -101,7 +101,7 @@ class TokenOwnershipTest extends TestCase
         $result = $ownership->owns(
             Network::Mainnet,
             'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
-            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
             42,
         );
 
@@ -112,7 +112,7 @@ class TokenOwnershipTest extends TestCase
         $query = $uri->getQuery();
         $this->assertStringContainsString('account=tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb', $query);
         $this->assertStringContainsString(
-            'token.contract=KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+            'token.contract=KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
             $query,
         );
         $this->assertStringContainsString('token.tokenId=42', $query);
@@ -130,7 +130,7 @@ class TokenOwnershipTest extends TestCase
         $this->assertFalse($ownership->owns(
             Network::Mainnet,
             'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
-            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
         ));
     }
 
@@ -144,19 +144,19 @@ class TokenOwnershipTest extends TestCase
         $this->assertSame(3, $ownership->balance(
             Network::Mainnet,
             'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
-            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
         ));
         $this->assertTrue($ownership->owns(
             Network::Mainnet,
             'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
-            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
             null,
             3,
         ));
         $this->assertFalse($ownership->owns(
             Network::Mainnet,
             'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
-            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
             null,
             4,
         ));
@@ -172,7 +172,7 @@ class TokenOwnershipTest extends TestCase
             $ownership->balance(
                 Network::Mainnet,
                 'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
-                'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+                'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
             );
             $this->fail('Expected RuntimeException for HTTP error.');
         } catch (RuntimeException $exception) {
@@ -184,7 +184,7 @@ class TokenOwnershipTest extends TestCase
         $invalid->balance(
             Network::Mainnet,
             'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
-            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
         );
     }
 
@@ -204,13 +204,13 @@ class TokenOwnershipTest extends TestCase
         $this->assertTrue($ownership->owns(
             Network::Mainnet,
             'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
-            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
             42,
         ));
         $this->assertTrue($ownership->owns(
             Network::Mainnet,
             'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
-            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
             42,
         ));
         $this->assertCount(1, $requests);
@@ -224,7 +224,7 @@ class TokenOwnershipTest extends TestCase
         Configure::write('CakeTezos.tokenGates', [
             'holders' => [
                 'network' => 'mainnet',
-                'contract' => 'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j7j',
+                'contract' => 'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
                 'tokenIds' => [42],
                 'minBalance' => 1,
             ],

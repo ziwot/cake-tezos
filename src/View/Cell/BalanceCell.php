@@ -18,21 +18,26 @@ class BalanceCell extends Cell
     public function display(): void
     {
         $cacheConfig = Configure::read('CakeTezos.cache.balance');
-        $network = Network::from($this->request->getSession()->read('CakeTezos.Network'));
+        $selectedNetwork = $this->request->getSession()->read('CakeTezos.Network');
+        $networkName = is_string($selectedNetwork) && $selectedNetwork !== ''
+            ? $selectedNetwork
+            : (Configure::read('CakeTezos.defaultNetwork') ?? Network::Local->value);
+        $network = (is_string($networkName) ? Network::tryFrom($networkName) : null) ?? Network::Local;
         $identity = $this->request->getAttribute('identity')->getOriginalData();
 
+        $address = (string)$identity['address'];
         $cacheKey = sprintf(
             'balance_%s_%s',
             $network->network()['type'],
-            $identity['address'],
+            $address,
         );
 
         if ($cacheConfig['enabled']) {
-            $balance = Cache::remember($cacheKey, function () use ($network, $identity): float {
-                return $this->_fetchBalance($network, $identity['address']);
+            $balance = Cache::remember($cacheKey, function () use ($network, $address): float {
+                return $this->_fetchBalance($network, $address);
             }, $cacheConfig['config']);
         } else {
-            $balance = $this->_fetchBalance($network, $identity);
+            $balance = $this->_fetchBalance($network, $address);
         }
 
         $this->set('balance', $balance);
