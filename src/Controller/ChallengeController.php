@@ -93,7 +93,7 @@ class ChallengeController extends AppController
             'session' => $sessionHash,
             'statement' => $statement,
         ]);
-        $network = is_string($networkName) ? Network::tryFrom($networkName) : null;
+        $network = Network::tryFrom($networkName);
 
         $body = json_encode([
             'nonce' => $challenge['nonce'],
