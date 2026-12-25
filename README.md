@@ -199,6 +199,38 @@ The component reads the Tezos address from the current authentication identity
 the `CakeTezos.Network` session key. `canAccess()` takes an optional explicit address,
 and `canAccess()` on `TokenOwnership` takes an optional explicit `Network`.
 
+To protect the whole application, add `TokenGateMiddleware` after the authentication
+middleware:
+
+```php
+use CakeTezos\Middleware\TokenGateMiddleware;
+
+$middlewareQueue->add(new TokenGateMiddleware([
+    'gate' => 'holders',
+    'redirect' => ['_name' => 'gate'],
+    'allow' => [
+        ['controller' => 'Gate', 'action' => 'index'],
+    ],
+]));
+```
+
+By default the middleware protects every route. Set `only` to restrict it to specific
+route patterns, for example:
+
+```php
+'only' => [
+    ['plugin' => 'LogReader', 'controller' => 'LogReader'],
+    ['prefix' => 'Admin'],
+],
+```
+
+`allow` routes are merged with the default auth routes (`Challenge::index`,
+`Wallet::login`, and `Wallet::logout`). Route entries support `plugin`, `prefix`,
+`controller`, and `action`, with `*` as a wildcard. The middleware uses the gate's
+configured network unless `network` is set in its options. Requests without an identity
+and requests whose identity does not hold the token are redirected to `redirect`; if
+`redirect` is null a `403` response is returned.
+
 For sensitive actions, combine a server-issued challenge with a live ownership check
 instead of relying only on the login session:
 

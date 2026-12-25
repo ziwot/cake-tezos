@@ -248,11 +248,7 @@ class TokenOwnership
 
         $total = 0;
         foreach ($data as $row) {
-            if (!is_array($row)) {
-                continue;
-            }
-
-            $balance = $row['balance'] ?? null;
+            $balance = is_array($row) ? ($row['balance'] ?? null) : $row;
             if (is_int($balance)) {
                 $total += $balance;
             } elseif (is_string($balance) && ctype_digit($balance)) {

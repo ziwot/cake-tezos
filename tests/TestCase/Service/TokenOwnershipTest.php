@@ -95,7 +95,7 @@ class TokenOwnershipTest extends TestCase
     {
         $requests = new ArrayObject();
         $ownership = new TokenOwnership(
-            $this->client('[{"balance":"1"}]', 200, $requests),
+            $this->client('["1"]', 200, $requests),
         );
 
         $result = $ownership->owns(
@@ -139,7 +139,7 @@ class TokenOwnershipTest extends TestCase
      */
     public function testBalanceSumsRowsAndRequiresMinBalance(): void
     {
-        $ownership = new TokenOwnership($this->client('[{"balance":"1"},{"balance":"2"}]'));
+        $ownership = new TokenOwnership($this->client('["1","2"]'));
 
         $this->assertSame(3, $ownership->balance(
             Network::Mainnet,
@@ -199,7 +199,7 @@ class TokenOwnershipTest extends TestCase
             'config' => 'test_cake_tezos',
         ]);
         $requests = new ArrayObject();
-        $ownership = new TokenOwnership($this->client('[{"balance":"1"}]', 200, $requests));
+        $ownership = new TokenOwnership($this->client('["1"]', 200, $requests));
 
         $this->assertTrue($ownership->owns(
             Network::Mainnet,
@@ -229,7 +229,7 @@ class TokenOwnershipTest extends TestCase
                 'minBalance' => 1,
             ],
         ]);
-        $ownership = new TokenOwnership($this->client('[{"balance":"1"}]'));
+        $ownership = new TokenOwnership($this->client('["1"]'));
 
         $this->assertTrue($ownership->canAccess(
             'holders',
