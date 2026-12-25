@@ -7,6 +7,7 @@ use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use DateTimeImmutable;
 use DateTimeZone;
+use Exception;
 
 /**
  * Creates and consumes single-use SIWT/signature challenges.
@@ -75,7 +76,17 @@ class ChallengeService
             return null;
         }
 
-        $pool->delete($cacheKey);
+        // Acquire a short-lived claim before removing the challenge so two
+        // concurrent requests cannot both consume the same nonce on backends
+        // with atomic add implementations.
+        if (!$pool->add($cacheKey . '_lock', true)) {
+            return null;
+        }
+
+        // Only the request that actually removes the cache entry may use it.
+        if (!$pool->delete($cacheKey)) {
+            return null;
+        }
 
         if (
             !isset(
@@ -89,6 +100,17 @@ class ChallengeService
             || !is_string($challenge['expirationTime'])
             || !is_array($challenge['context'])
         ) {
+            return null;
+        }
+
+        try {
+            $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+            $issuedAt = new DateTimeImmutable($challenge['issuedAt']);
+            $expiresAt = new DateTimeImmutable($challenge['expirationTime']);
+        } catch (Exception) {
+            return null;
+        }
+        if ($expiresAt <= $now || $issuedAt > $now) {
             return null;
         }
 

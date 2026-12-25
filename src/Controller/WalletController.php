@@ -36,11 +36,17 @@ class WalletController extends AppController
         }
 
         $identity = $identity->getOriginalData();
-        $network = Network::from($this->request->getSession()->read('CakeTezos.Network'));
+        $address = $identity['address'] ?? null;
+        if (!is_string($address) || $address === '') {
+            return $this->redirect($this->referer());
+        }
+
+        $networkName = $this->request->getSession()->read('CakeTezos.Network');
+        $network = (is_string($networkName) ? Network::tryFrom($networkName) : null) ?? Network::Local;
         $cacheKey = sprintf(
             'balance_%s_%s',
             $network->network()['type'],
-            $identity['address'],
+            $address,
         );
         Cache::delete($cacheKey, Configure::read('CakeTezos.cache.balance.config') ?? 'default');
 
@@ -61,6 +67,8 @@ class WalletController extends AppController
             return $this->response->withType('application/json')->withStatus(400)
                 ->withStringBody($body);
         }
+
+        $this->request->getSession()->renew();
 
         $body = json_encode($result->getData()) ?: '{}';
 

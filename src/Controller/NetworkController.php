@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace CakeTezos\Controller;
 
 use Cake\Event\EventInterface;
+use Cake\Http\Exception\BadRequestException;
+use CakeTezos\Domain\Network;
 
 /**
  * Network Controller
@@ -29,7 +31,12 @@ class NetworkController extends AppController
     public function select()
     {
         if ($this->request->is('post')) {
-            $this->request->getSession()->write('CakeTezos.Network', $this->request->getData('network'));
+            $network = $this->request->getData('network');
+            if (!is_string($network) || Network::tryFrom($network) === null) {
+                throw new BadRequestException('Invalid network.');
+            }
+
+            $this->request->getSession()->write('CakeTezos.Network', $network);
 
             return $this->redirect($this->referer());
         }
