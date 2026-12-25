@@ -6,9 +6,11 @@ on:
     paths:
       - "src/**"
       - "assets/**"
+      - "templates/**"
+      - "config/**"
       - "package.json"
       - "composer.json"
-      - ".github/workflows/build-and-distribute.yml"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
     inputs:
       PACKAGE_VERSION:
