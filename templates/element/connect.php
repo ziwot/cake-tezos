@@ -74,6 +74,7 @@ $jsFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                 'plugin' => 'CakeTezos',
                 'controller' => 'Wallet',
                 'action' => 'logout',
+                '_method' => 'post',
             ],
             [
                 'class' => 'btn',
