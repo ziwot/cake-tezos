@@ -6,6 +6,7 @@ namespace CakeTezos\Identifier;
 use ArrayAccess;
 use ArrayObject;
 use Authentication\Identifier\AbstractIdentifier;
+use InvalidArgumentException;
 use Pezos\Keys\PubKey;
 
 /**
@@ -57,32 +58,46 @@ class TezosBaseIdentifier extends AbstractIdentifier
             return null;
         }
 
-        return $this->_checkSignature(
+        $address = $this->_verifiedAddress(
             $credentials[static::CREDENTIAL_PK],
+            $credentials[static::CREDENTIAL_PKH],
             $credentials[static::CREDENTIAL_MESSAGE],
             $credentials[static::CREDENTIAL_SIGNATURE],
-        ) ? new ArrayObject([
-            $this->getConfig('addressField') => $credentials[static::CREDENTIAL_PKH],
-        ]) : null;
+        );
+
+        return $address !== null
+            ? new ArrayObject([$this->getConfig('addressField') => $address])
+            : null;
     }
 
     /**
-     * @param string $pk
-     * @param string $message
-     * @param string $signature
-     * @return bool
+     * Verify the signature and ensure the submitted address belongs to the public key.
+     *
+     * @param string $pk Public key.
+     * @param string $pkh Claimed address.
+     * @param string $message Signed message.
+     * @param string $signature Signature.
+     * @return string|null
      */
-    private function _checkSignature(string $pk, string $message, string $signature): bool
+    protected function _verifiedAddress(string $pk, string $pkh, string $message, string $signature): ?string
     {
-        $pubKey = PubKey::fromBase58($pk);
+        try {
+            $pubKey = PubKey::fromBase58($pk);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+
+        if (!hash_equals($pubKey->getAddress(), $pkh)) {
+            return null;
+        }
 
         if (
             !$pubKey->verifySignature($signature, $message)
             && !$pubKey->verifySignature($signature, bin2hex($message))
         ) {
-            return false;
+            return null;
         }
 
-        return true;
+        return $pubKey->getAddress();
     }
 }
