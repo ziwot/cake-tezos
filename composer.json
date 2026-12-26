@@ -10,11 +10,11 @@
     }
   ],
   "require": {
-    "php": ">=8.3",
+    "php": ">=8.4",
     "cakephp/cakephp": "^5.0.1",
     "cakephp/authentication": "^4",
     "ziwot/pezos": "^3.0",
-    "ziwot/tzkt-php-client": "^0.3.1"
+    "ziwot/tzkt-php-client": "^0.3.4"
   },
   "require-dev": {
     "phpunit/phpunit": "^10.1",
@@ -54,7 +54,7 @@
       "dealerdirect/phpcodesniffer-composer-installer": true
     },
     "platform": {
-      "php": "8.3.0"
+      "php": "8.4.0"
     }
   }
 }

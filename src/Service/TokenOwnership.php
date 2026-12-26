@@ -5,10 +5,18 @@ namespace CakeTezos\Service;
 
 use Cake\Cache\Cache;
 use Cake\Core\Configure;
-use Cake\Http\Client;
 use CakeTezos\Domain\Network;
+use GuzzleHttp\ClientInterface;
 use InvalidArgumentException;
 use RuntimeException;
+use Tzkt\Api\TokensApi;
+use Tzkt\ApiException;
+use Tzkt\Configuration;
+use Tzkt\Model\AccountsGetDelegateParameter;
+use Tzkt\Model\AccountsGetOffsetParameter;
+use Tzkt\Model\TicketsGetTicketBalancesCountBalanceParameter;
+use Tzkt\Model\TokensGetTokenBalancesCountAccountParameter;
+use function Tzkt\get_client;
 
 /**
  * Checks FA2/NFT ownership through the TzKT API and evaluates configured token gates.
@@ -16,16 +24,17 @@ use RuntimeException;
 class TokenOwnership
 {
     /**
-     * @var \Cake\Http\Client
+     * @var \GuzzleHttp\ClientInterface
      */
-    protected Client $http;
+    protected ClientInterface $http;
 
     /**
-     * @param \Cake\Http\Client|null $http HTTP client used for TzKT requests.
+     * @param \GuzzleHttp\ClientInterface|null $http Guzzle client used for TzKT requests.
+     *   Custom clients must include the TzKT query-flattening middleware.
      */
-    public function __construct(?Client $http = null)
+    public function __construct(?ClientInterface $http = null)
     {
-        $this->http = $http ?? new Client(['timeout' => 10]);
+        $this->http = $http ?? get_client();
     }
 
     /**
@@ -223,50 +232,61 @@ class TokenOwnership
         string $contract,
         string|int|null $tokenId,
     ): int {
-        $baseQuery = [
-            'account' => $address,
-            'token.contract' => $contract,
-            'balance.gt' => 0,
-            'select' => 'balance',
-            'limit' => 1000,
-        ];
-        if ($tokenId !== null) {
-            $baseQuery['token.tokenId'] = (string)$tokenId;
-        }
+        $configuration = (new Configuration())->setHost(rtrim($network->tzktUrl(), '/'));
+        $api = new TokensApi($this->http, $configuration);
+
+        $account = new TokensGetTokenBalancesCountAccountParameter(['eq' => $address]);
+        $tokenContract = new AccountsGetDelegateParameter(['eq' => $contract]);
+        $tokenIdFilter = $tokenId !== null
+            ? new TicketsGetTicketBalancesCountBalanceParameter(['eq' => (string)$tokenId])
+            : null;
+        $balanceFilter = new TicketsGetTicketBalancesCountBalanceParameter(['gt' => '0']);
 
         $total = 0;
         $offset = 0;
         $maxPages = 10;
         for ($page = 0; $page < $maxPages; $page++) {
-            $query = $baseQuery + ['offset' => $offset];
-            $queryString = [];
-            foreach ($query as $name => $value) {
-                $queryString[] = rawurlencode($name) . '=' . rawurlencode((string)$value);
-            }
+            $offsetFilter = $offset > 0 ? new AccountsGetOffsetParameter(['el' => $offset]) : null;
 
-            $url = rtrim($network->tzktUrl(), '/') . '/v1/tokens/balances?' . implode('&', $queryString);
-            $response = $this->http->get($url);
-            if (!$response->isOk()) {
-                throw new RuntimeException(
-                    sprintf('TzKT API request failed with HTTP status %d.', $response->getStatusCode()),
+            try {
+                $balances = $api->tokensGetTokenBalances(
+                    account: $account,
+                    token_contract: $tokenContract,
+                    token_token_id: $tokenIdFilter,
+                    balance: $balanceFilter,
+                    offset: $offsetFilter,
+                    limit: 1000,
                 );
+            } catch (ApiException $e) {
+                $status = (int)$e->getCode();
+                if ($status >= 400) {
+                    throw new RuntimeException(
+                        sprintf('TzKT API request failed with HTTP status %d.', $status),
+                        $status,
+                        $e,
+                    );
+                }
+                if ($status >= 200 && $status < 300) {
+                    throw new RuntimeException(
+                        'TzKT API returned an invalid JSON response.',
+                        $status,
+                        $e,
+                    );
+                }
+
+                throw new RuntimeException('TzKT API request failed: ' . $e->getMessage(), $status, $e);
+            } catch (InvalidArgumentException $e) {
+                throw new RuntimeException('TzKT API returned an invalid JSON response.', 0, $e);
             }
 
-            $data = $response->getJson();
-            if (!is_array($data)) {
-                throw new RuntimeException('TzKT API returned an invalid JSON response.');
-            }
-
-            foreach ($data as $row) {
-                $balance = is_array($row) ? ($row['balance'] ?? null) : $row;
-                if (is_int($balance)) {
-                    $total += $balance;
-                } elseif (is_string($balance) && ctype_digit($balance)) {
+            foreach ($balances as $row) {
+                $balance = $row->getBalance();
+                if ($balance !== null && ctype_digit($balance)) {
                     $total += (int)$balance;
                 }
             }
 
-            $rows = count($data);
+            $rows = count($balances);
             if ($rows < 1000) {
                 break;
             }
