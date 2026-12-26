@@ -7,12 +7,15 @@ use ArrayObject;
 use Cake\Cache\Cache;
 use Cake\Cache\Engine\ArrayEngine;
 use Cake\Core\Configure;
-use Cake\Http\Client;
-use Cake\Http\Client\AdapterInterface;
-use Cake\Http\Client\Response;
 use Cake\TestSuite\TestCase;
 use CakeTezos\Domain\Network;
 use CakeTezos\Service\TokenOwnership;
+use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\Query;
+use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
 use Psr\Http\Message\RequestInterface;
 use RuntimeException;
@@ -49,43 +52,52 @@ class TokenOwnershipTest extends TestCase
     }
 
     /**
-     * @param string $body Response body.
+     * @param string|list<string> $body Response body or sequence of bodies.
      * @param int $status HTTP status.
      * @param \ArrayObject<int, \Psr\Http\Message\RequestInterface>|null $requests Captured requests.
-     * @return \Cake\Http\Client
+     * @return \GuzzleHttp\Client
      */
     private function client(
-        string $body,
+        string|array $body,
         int $status = 200,
         ?ArrayObject $requests = null,
     ): Client {
-        $adapter = new class ($body, $status, $requests ?? new ArrayObject()) implements AdapterInterface {
-            /**
-             * @param string $body Response body.
-             * @param int $status HTTP status.
-             * @param \ArrayObject<int, \Psr\Http\Message\RequestInterface> $requests Captured requests.
-             */
-            public function __construct(
-                private string $body,
-                private int $status,
-                private ArrayObject $requests,
-            ) {
+        $bodies = is_array($body) ? $body : [$body];
+        $index = 0;
+
+        $handler = function (RequestInterface $request, array $options) use (&$index, $bodies, $status, $requests) {
+            if ($requests !== null) {
+                $requests[] = $request;
             }
 
-            /**
-             * @param \Psr\Http\Message\RequestInterface $request Request.
-             * @param array<string, mixed> $options Options.
-             * @return array<\Cake\Http\Client\Response>
-             */
-            public function send(RequestInterface $request, array $options): array
-            {
-                $this->requests[] = $request;
+            $current = $bodies[min($index, count($bodies) - 1)];
+            $index++;
 
-                return [(new Response([], $this->body))->withStatus($this->status)];
-            }
+            return Create::promiseFor(
+                new Response($status, ['Content-Type' => 'application/json'], $current),
+            );
         };
 
-        return new Client(['adapter' => $adapter]);
+        $stack = HandlerStack::create($handler);
+        $stack->push(Middleware::mapRequest(
+            static function (RequestInterface $request): RequestInterface {
+                $queryParams = Query::parse($request->getUri()->getQuery());
+
+                foreach ($queryParams as $key => $value) {
+                    $decoded = json_decode($value, true);
+                    if (is_array($decoded)) {
+                        foreach ($decoded as $innerKey => $innerValue) {
+                            $queryParams["{$key}.{$innerKey}"] = $innerValue;
+                        }
+                        unset($queryParams[$key]);
+                    }
+                }
+
+                return $request->withUri($request->getUri()->withQuery(Query::build($queryParams)));
+            },
+        ));
+
+        return new Client(['handler' => $stack]);
     }
 
     /**
@@ -95,7 +107,7 @@ class TokenOwnershipTest extends TestCase
     {
         $requests = new ArrayObject();
         $ownership = new TokenOwnership(
-            $this->client('["1"]', 200, $requests),
+            $this->client('[{"balance":"1"}]', 200, $requests),
         );
 
         $result = $ownership->owns(
@@ -109,15 +121,13 @@ class TokenOwnershipTest extends TestCase
         $this->assertCount(1, $requests);
         $uri = $requests[0]->getUri();
         $this->assertSame('/v1/tokens/balances', $uri->getPath());
-        $query = $uri->getQuery();
-        $this->assertStringContainsString('account=tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb', $query);
-        $this->assertStringContainsString(
-            'token.contract=KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
-            $query,
-        );
-        $this->assertStringContainsString('token.tokenId=42', $query);
-        $this->assertStringContainsString('balance.gt=0', $query);
-        $this->assertStringContainsString('select=balance', $query);
+        $query = Query::parse($uri->getQuery());
+        $this->assertSame('tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb', $query['account.eq']);
+        $this->assertSame('KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j', $query['token.contract.eq']);
+        $this->assertSame('42', $query['token.tokenId.eq']);
+        $this->assertSame('0', $query['balance.gt']);
+        $this->assertSame('1000', $query['limit']);
+        $this->assertArrayNotHasKey('select.fields', $query);
     }
 
     /**
@@ -139,7 +149,7 @@ class TokenOwnershipTest extends TestCase
      */
     public function testBalanceSumsRowsAndRequiresMinBalance(): void
     {
-        $ownership = new TokenOwnership($this->client('["1","2"]'));
+        $ownership = new TokenOwnership($this->client('[{"balance":"1"},{"balance":"2"}]'));
 
         $this->assertSame(3, $ownership->balance(
             Network::Mainnet,
@@ -160,6 +170,37 @@ class TokenOwnershipTest extends TestCase
             null,
             4,
         ));
+    }
+
+    /**
+     * @return void
+     */
+    public function testFetchBalanceSumsWholeContractAcrossPages(): void
+    {
+        $requests = new ArrayObject();
+        $firstPage = array_fill(0, 1000, ['balance' => '1']);
+        $ownership = new TokenOwnership($this->client(
+            [
+                json_encode($firstPage, JSON_THROW_ON_ERROR),
+                json_encode([['balance' => '2']], JSON_THROW_ON_ERROR),
+            ],
+            200,
+            $requests,
+        ));
+
+        $this->assertSame(1002, $ownership->balance(
+            Network::Mainnet,
+            'tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb',
+            'KT1HJontS8Q4j7fJ8fY7jS5o5t7j7j7j7j7j',
+        ));
+        $this->assertCount(2, $requests);
+
+        $firstQuery = Query::parse($requests[0]->getUri()->getQuery());
+        $this->assertArrayNotHasKey('token.tokenId.eq', $firstQuery);
+        $this->assertArrayNotHasKey('offset.el', $firstQuery);
+
+        $secondQuery = Query::parse($requests[1]->getUri()->getQuery());
+        $this->assertSame('1000', $secondQuery['offset.el']);
     }
 
     /**
@@ -199,7 +240,7 @@ class TokenOwnershipTest extends TestCase
             'config' => 'test_cake_tezos',
         ]);
         $requests = new ArrayObject();
-        $ownership = new TokenOwnership($this->client('["1"]', 200, $requests));
+        $ownership = new TokenOwnership($this->client('[{"balance":"1"}]', 200, $requests));
 
         $this->assertTrue($ownership->owns(
             Network::Mainnet,
@@ -229,7 +270,7 @@ class TokenOwnershipTest extends TestCase
                 'minBalance' => 1,
             ],
         ]);
-        $ownership = new TokenOwnership($this->client('["1"]'));
+        $ownership = new TokenOwnership($this->client('[{"balance":"1"}]'));
 
         $this->assertTrue($ownership->canAccess(
             'holders',

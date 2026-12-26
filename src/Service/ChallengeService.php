@@ -40,9 +40,6 @@ class ChallengeService
         $nonce = bin2hex(random_bytes(16));
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $expires = $now->modify('+' . $this->ttl() . ' seconds');
-        if ($expires === false) {
-            $expires = $now;
-        }
 
         $challenge = [
             'nonce' => $nonce,

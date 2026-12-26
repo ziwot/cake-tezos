@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6e6dc7d1b23d7391fa8f4205d26b4d98",
+    "content-hash": "156abac9b622952a488a157fc7c420e2",
     "packages": [
         {
             "name": "cakephp/authentication",
@@ -459,16 +459,16 @@
         },
         {
             "name": "guzzlehttp/promises",
-            "version": "2.6.2",
+            "version": "2.6.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/promises.git",
-                "reference": "72e93ed2b1f3d8c09d1460c950bd5726face7ccd"
+                "reference": "3cecfccb76385ca591302f0b1ee66f57e1b63652"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/promises/zipball/72e93ed2b1f3d8c09d1460c950bd5726face7ccd",
-                "reference": "72e93ed2b1f3d8c09d1460c950bd5726face7ccd",
+                "url": "https://api.github.com/repos/guzzle/promises/zipball/3cecfccb76385ca591302f0b1ee66f57e1b63652",
+                "reference": "3cecfccb76385ca591302f0b1ee66f57e1b63652",
                 "shasum": ""
             },
             "require": {
@@ -523,7 +523,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/promises/issues",
-                "source": "https://github.com/guzzle/promises/tree/2.6.2"
+                "source": "https://github.com/guzzle/promises/tree/2.6.3"
             },
             "funding": [
                 {
@@ -539,7 +539,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-21T03:45:23+00:00"
+            "time": "2026-12-25T19:48:14+00:00"
         },
         {
             "name": "guzzlehttp/psr7",
@@ -2992,30 +2992,30 @@
         },
         {
             "name": "ziwot/tzkt-php-client",
-            "version": "v0.3.3",
+            "version": "v0.3.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ziwot/tzkt-php-client.git",
-                "reference": "1639a52f3ca6c0279ae773c9ee46e4ecf147d740"
+                "reference": "971281ee0e89bd95020f30a89c8b89d81eab926e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ziwot/tzkt-php-client/zipball/1639a52f3ca6c0279ae773c9ee46e4ecf147d740",
-                "reference": "1639a52f3ca6c0279ae773c9ee46e4ecf147d740",
+                "url": "https://api.github.com/repos/ziwot/tzkt-php-client/zipball/971281ee0e89bd95020f30a89c8b89d81eab926e",
+                "reference": "971281ee0e89bd95020f30a89c8b89d81eab926e",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "ext-json": "*",
                 "ext-mbstring": "*",
-                "guzzlehttp/guzzle": "^7.4.5",
-                "guzzlehttp/psr7": "^2.0",
-                "php": "^8.1"
+                "guzzlehttp/guzzle": "^7.19",
+                "guzzlehttp/psr7": "^2.13",
+                "php": "^8.4"
             },
             "require-dev": {
-                "friendsofphp/php-cs-fixer": "^3.5",
-                "overtrue/phplint": "^9.0",
-                "phpunit/phpunit": "^9.0"
+                "friendsofphp/php-cs-fixer": "^3.95",
+                "overtrue/phplint": "^9.8",
+                "phpunit/phpunit": "^13.5"
             },
             "type": "library",
             "autoload": {
@@ -3037,7 +3037,7 @@
                 }
             ],
             "description": "Generated OpenAPI client for TZKT",
-            "homepage": "https://openapi-generator.tech",
+            "homepage": "https://github.com/ziwot/tzkt-php-client",
             "keywords": [
                 "api",
                 "openapi",
@@ -3050,9 +3050,9 @@
             ],
             "support": {
                 "issues": "https://github.com/ziwot/tzkt-php-client/issues",
-                "source": "https://github.com/ziwot/tzkt-php-client/tree/v0.3.3"
+                "source": "https://github.com/ziwot/tzkt-php-client"
             },
-            "time": "2026-04-02T10:12:17+00:00"
+            "time": "2026-12-26T00:41:54+00:00"
         }
     ],
     "packages-dev": [
@@ -5230,11 +5230,11 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.3"
+        "php": ">=8.4"
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.3.0"
+        "php": "8.4.0"
     },
     "plugin-api-version": "2.9.0"
 }
