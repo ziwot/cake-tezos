@@ -11,11 +11,14 @@
 		"ci": "biome ci"
 	},
 	"dependencies": {
-		"@tezos-x/octez.js": "^25.0.1",
-		"@tezos-x/octez.js-dapp-wallet": "^25.0.1",
-		"@tezos-x/octez.js-tzip16": "^25.0.1",
-		"@tezos-x/octez.js-utils": "^25.0.1",
+		"@tezos-x/octez.js": "^26.0.0",
+		"@tezos-x/octez.js-dapp-wallet": "^26.0.0",
+		"@tezos-x/octez.js-tzip16": "^26.0.0",
+		"@tezos-x/octez.js-utils": "^26.0.0",
 		"ramda": "^0.32.0"
+	},
+	"overrides": {
+		"@walletconnect/utils": "2.26.2"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.6",
